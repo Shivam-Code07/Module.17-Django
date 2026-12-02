@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title_line %}
+    {{ author.get_full_name }} · Author
+{% endblock %}
+
+{% block body_content %}
+<main class="author-profile-page">
+    <nav class="post-breadcrumbs" aria-label="Breadcrumb">
+        <ol>
+            <li><a href="{% url 'home' %}">Home</a></li>
+            <li><a href="{% url 'blogpage' %}">All Blog Posts</a></li>
+            <li aria-current="page">{{ author.get_full_name }}</li>
+        </ol>
+    </nav>
+
+
+    <section class="author-profile-card" aria-labelledby="author-name">
+        <div class="author-avatar">
+            {% if author.has_profile_image %}
+                <img src="{{ author.profile_image_url }}" alt="Profile picture of {{ author.get_full_name }}" />
+            {% else %}
+                {% include "blogs/includes/image_placeholder.html" %}
+            {% endif %}
+        </div>
+        <div class="author-profile-info">
+            <p class="author-profile-label">Author profile</p>
+            <h1 id="author-name">{{ author.get_full_name }}</h1>
+            <div class="author-contact">
+                <p class="author-email">Email: {{ author.email_addr }}</p>
+                <a class="author-contact-button" href="mailto:{{ author.email_addr }}">Contact by email</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="author-posts" aria-labelledby="author-posts-heading">
+        <div class="author-posts-header">
+            <h2 id="author-posts-heading">Posts by {{ author.first_name }}</h2>
+            <p class="author-post-count">{{ post_count }} post{{ post_count|pluralize }}</p>
+        </div>
+        {% if posts %}
+            <ul class="author-post-list">
+                {% for post in posts %}
+                    <li>
+                        {% include "blogs/includes/post_thumbnail.html" with thumbnail_link_class="author-post-thumbnail" thumbnail_frame_class="author-post-icon-frame" image_variant="icon" %}
+                        <div class="author-post-copy">
+                            <div class="author-post-heading">
+                                <h3><a href="{% url 'allposts' post.slug %}">{{ post.title }}</a></h3>
+                                <time datetime="{{ post.date|date:'c' }}">{{ post.date|date:'d M Y, H:i' }}</time>
+                            </div>
+                            <p>{{ post.preview }}</p>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="author-no-posts">This author has not published any posts yet.</p>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}

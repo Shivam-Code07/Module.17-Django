@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title_line %}
+All Blog Posts
+{% endblock %}
+
+{% block body_content %}
+<main class="all-posts-page">
+    <nav class="post-breadcrumbs all-posts-breadcrumbs" aria-label="Breadcrumb">
+        <ol>
+            <li><a href="{% url 'home' %}">Home</a></li>
+            <li aria-current="page">All Blog Posts</li>
+        </ol>
+    </nav>
+
+    <header class="all-posts-header">
+        <div class="all-posts-intro">
+            <h1>All Blog Posts</h1>
+            <p>Browse posts about Python and related topics.</p>
+        </div>
+    </header>
+
+    <section class="all-posts-section">
+        <div class="all-posts-toolbar">
+            <div>
+                <h2>{% if active_tag %}Posts tagged #{{ active_tag.caption|slugify }}{% else %}All Posts{% endif %}</h2>
+                <p class="all-posts-count">{{ result_count }} posts</p>
+            </div>
+            <form class="featured-post-filter" method="get">
+                <label for="all-posts-tag-filter">Filter by topic</label>
+                <select id="all-posts-tag-filter" name="tag" onchange="this.form.submit()">
+                    <option value="" {% if not active_tag %}selected{% endif %}>All topics</option>
+                    {% for tag in tags %}
+                        <option value="{{ tag.id }}" {% if active_tag and active_tag.id == tag.id %}selected{% endif %}>{{ tag.caption }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        </div>
+
+        {% if blogs %}
+            <ul class="post-grid">
+                {% for b in blogs %}
+                    {% include "blogs/includes/posts.html" %}
+                {% endfor %}
+            </ul>
+            {% if page_obj.has_other_pages %}
+                <nav class="pagination" aria-label="Blog post pages">
+                    {% if page_obj.has_previous %}
+                        <a rel="prev" href="?{% if active_tag %}tag={{ active_tag.id }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+                    {% endif %}
+                    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                    {% if page_obj.has_next %}
+                        <a rel="next" href="?{% if active_tag %}tag={{ active_tag.id }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="empty-posts">
+                {% if active_tag %}
+                    <h3>No posts tagged #{{ active_tag.caption|slugify }} yet</h3>
+                    <p>Choose another topic or select All topics to see every post.</p>
+                {% else %}
+                    <h3>No posts yet</h3>
+                    <p>New blog posts will appear here.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}

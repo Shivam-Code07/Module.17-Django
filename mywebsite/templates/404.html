@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title_line %}Page not found{% endblock %}
+
+{% block body_content %}
+<main class="post-detail-page">
+    <h1>Page not found</h1>
+    <p>The blog post you requested is unavailable.</p>
+    <p><a href="{% url 'blogpage' %}">Browse all blog posts</a></p>
+</main>
+{% endblock %}

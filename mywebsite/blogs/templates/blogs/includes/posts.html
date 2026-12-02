@@ -1,0 +1,20 @@
+<li>
+    <article class="post-card">
+        <h3>{{ b.title }}</h3>
+        <div class="post-card-content">
+            {% include "blogs/includes/post_thumbnail.html" with post=b %}
+            <a class="post-preview-link" href="{% url 'allposts' blog=b.slug %}">
+                <p class="post-preview">{{ b.preview }}</p>
+            </a>
+            {% with post_tags=b.tag.all %}
+                {% if post_tags %}
+                    <div class="post-tags" aria-label="Post tags">
+                        {% for tag in post_tags %}
+                            <a href="{% url 'home' %}?tag={{ tag.id }}">#{{ tag.caption|slugify }}</a>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+        </div>
+    </article>
+</li>

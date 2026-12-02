@@ -1,141 +1,112 @@
-from django.shortcuts import render
-from django.http import HttpResponse,HttpResponseNotFound
+import hashlib
+import logging
+
+from django.conf import settings
+from django.core.cache import cache
+from django.shortcuts import get_object_or_404, render
+from django.core.paginator import Paginator
 from django.urls import reverse
-from django.template.loader import render_to_string
-
-# Create your views here.
-# def home_page(request):
-#     return HttpResponse("This is our home page!")
-# def python_intro(request):
-#     return HttpResponse("And this is Pyhton introduction page!")
-# def django_basics(request):
-#     return HttpResponse("Now,\nCome to the next topic.\n" \
-#     "That is Django basic!\n Here i am learning django basics")
-
-# def home_page(request):
-#     return HttpResponse("<h1>This is home page!!<h1/>")
+from django.http import HttpResponseRedirect
+from .models import Author, Post, Tag
+from .forms import CommentForm
 
 
-# def blog_post(request,blog):
-#     if blog == 'advance_math':
-#         return HttpResponse("<h1>this page for advance math!<h1/>")
-#     elif blog == 'python':
-#         return HttpResponse("<h1>And this is Pyhton introduction page!<h1/>")
-#     elif blog == 'django':
-#         return HttpResponse("<h1>Now,\nCome to the next topic.\n" \
-#                             "That is Django basic!\n Here i am learning django basics<h1/>")
-    
-#     return HttpResponseNotFound("<h1>Blog not found<h1/>")
-
-# def for_int(int,blog):
-#     return HttpResponse(f"<h1>int:{blog}<h1/>")
-# def for_str(str,blog):
-#     return HttpResponse(f"you entered a string!:{blog}")
-
-# def blog_posts(request,blog):
-#     url_name = {
-#     'math'   :  "<h1>this page for advance math!<h1/>",
-#     'python' :  "<h1>And this is Pyhton introduction page!<h1/>",
-#     'django' :  "<h1>Now,\nCome to the next topic.\n That is Django basic!\n Here i am learning django basics<h1/>"
-#     }
+logger = logging.getLogger(__name__)
 
 
-#     content = url_name.get(blog)
-
-#     if content != None:
-#       return HttpResponse (content)
-#     else:
-#       return HttpResponseNotFound("<h1>Blog not found<h1/>")
-
-# def all_posts(request):
-#         data2 = """
-#     <h1>This is our All blog posts!!<h1/>
-
-#     <ul>
-#         <li>
-#             <a href = "/all-posts/math/" > Math </a>
-#         </li>
-#          <li>    
-#             <a href = "/all-posts/python/" > Python </a>
-#         </li>
-#          <li>
-#              <a href = "/all-posts/django/" > Django </a>
-#         </li>
-#          <li>
-#              <a href = "/all-posts/regex/" > Regex </a>
-#         </li>
-#          <li>
-#              <a href = "/all-posts/oops/" > OOPs </a>
-#         </li>
-#     </ul>
-
-#     """
-#         return HttpResponse(data2)    
+def comment_rate_limited(request, post_id):
+    """Limit valid comment submissions per client without a third-party service."""
+    client_id = request.META.get("REMOTE_ADDR", "unknown")
+    key = f"comment-rate:{post_id}:{hashlib.sha256(client_id.encode()).hexdigest()}"
+    try:
+        count = cache.get(key, 0)
+        if count >= settings.COMMENT_RATE_LIMIT_MAX:
+            return True
+        cache.set(key, count + 1, settings.COMMENT_RATE_LIMIT_SECONDS)
+    except Exception:
+        logger.warning("Comment rate-limit cache unavailable.")
+    return False
 
 
-
-
-
-
-
-
-
-url_name = {
-    'math'   :"This page for advance math!",
-    'python' :"And this is Pyhton introduction page!",
-    'django' :"Now,Come to the next topic. That is Django basic! Here i am learning django basics",
-    'regex'  :"Regular Expression in Python! ",
-    'oops'   :"Object oriented programing in Python! ",
-    'tkinter': None
-    }  
+def custom_404(request, exception):
+    return render(request, "404.html", status=404)
 
 
 def home_page(request):
-    return render(request,"blogs/01. index.html") 
-    # res_data = render_to_string("index.html")
-    # return HttpResponse(res_data)
+    tag_id = request.GET.get("tag")
+    posts = Post.objects.prefetch_related("tag").order_by("-date")
+    active_tag = None
+
+    if tag_id and tag_id.isdigit():
+        active_tag = Tag.objects.filter(id=tag_id).first()
+        posts = posts.filter(tag__id=tag_id).distinct()
+    else:
+        posts = posts[:6]
+
+    tags = Tag.objects.order_by("caption")
+
+    return render(request, "blogs/01_index.html", {
+        "l_blogs": posts,
+        "active_tag": active_tag,
+        "tags": tags,
+    })
+
 
 def all_posts(request):
-    blog_list = list(url_name.keys())
-    
-    return render(request,"blogs/02. blog_list.html",{"bloglist": blog_list}) 
+    tag_id = request.GET.get("tag")
+    blog_list = Post.objects.prefetch_related("tag").order_by("-date")
+    active_tag = None
 
-    # list_items = ""
-    # blog_list = list(url_name.keys())
+    if tag_id and tag_id.isdigit():
+        active_tag = Tag.objects.filter(id=tag_id).first()
+        blog_list = blog_list.filter(tag__id=tag_id).distinct()
 
-    # for b in blog_list:
-    #     blog_path = reverse("allposts",args = [b])
-    #     list_items += f"<li> <a href = {blog_path}> {b.capitalize()} </a> </li>"
-    # data2 = f"<h1> This is our All blog posts!! <ul> {list_items} </ul> </h1>"    
+    tags = Tag.objects.order_by("caption")
+    paginator = Paginator(blog_list, 9)
+    page_obj = paginator.get_page(request.GET.get("page"))
 
-    return render(request,"blogs/02. blog_list.html")    
-
-
-# def process_blog_name():
-#     blog_list = blog.split("-")   
-#     return " ".join(blog_list).title()
-
-def blog_posts(request,blog):
-    try:
-        res =  url_name[blog]
-        # return render(request,"blogs/posts.html",{"blog_text":res,  "url_name" : blog.title()})
-        return render(request,"blogs/03. posts.html",{"blog_text":res,  "url_name" : blog})
-    except KeyError:
-        return HttpResponseNotFound("<h1>Blog not found </h1>")
+    return render(request, "blogs/02_blog_list.html", {
+        "blogs": page_obj.object_list,
+        "page_obj": page_obj,
+        "result_count": paginator.count,
+        "active_tag": active_tag,
+        "tags": tags,
+    })
 
 
+def author_profile(request, author_id):
+    author = get_object_or_404(Author, pk=author_id)
+    posts = Post.objects.filter(author=author).order_by("-date")
+
+    return render(request, "blogs/04_author_profile.html", {
+        "author": author,
+        "posts": posts,
+        "post_count": posts.count(),
+    })
 
 
+def blog_posts(request, blog):
+    post_data = get_object_or_404(Post, slug=blog)
 
+    tag_caption = post_data.tag.all()
+    all_comments = post_data.comments.all().order_by("-comment_date")
 
+    if request.method == "POST":
+        form = CommentForm(request.POST)
+        if form.is_valid():
+            if comment_rate_limited(request, post_data.id):
+                form.add_error(None, "Please wait a minute before submitting another comment.")
+            else:
+                comment = form.save(commit=False)
+                comment.post = post_data
+                comment.save()
+                return HttpResponseRedirect(reverse("allposts", args=[blog]))
+    else:
+        form = CommentForm()
 
-
-
-# def blog_posts(request,blog):
-#     try:
-#         res = url_name[blog]
-#     # except Exception:
-#     except KeyError:
-#         return HttpResponseNotFound(request,"blogs/posts.html")
-#     else:
-#         return HttpResponse(res)
+    return render(request, "blogs/03_posts.html", {
+        "post": post_data,
+        "tag": tag_caption,
+        "comment_form": form,
+        "comments": all_comments,
+    })

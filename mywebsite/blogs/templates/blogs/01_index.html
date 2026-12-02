@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title_line %}
+Home page
+{% endblock %}
+
+{% block body_content %}
+<main class="home-page">
+    <header class="home-header">
+        <h1>Home Page</h1>
+        <div class="home-navigation">
+            <a href="{% url 'blogpage' %}">All Blog Posts</a>
+        </div>
+    </header>
+
+    <section class="home-hero">
+        <div class="home-hero-copy">
+            <h2>Welcome to my Personal Blog</h2>
+            <p>I write about Python and related stuff</p>
+            <a class="home-hero-cta" href="{% url 'blogpage' %}">Explore All Blogs</a>
+        </div>
+        <figure class="home-hero-image">
+            <img src="{% static 'blogs/images/panda.png' %}" alt="Panda illustration" />
+        </figure>
+    </section>
+
+    <section class="featured-posts">
+        <div class="featured-posts-heading">
+            <h2>{% if active_tag %}Posts tagged #{{ active_tag.caption|slugify }}{% else %}Latest Featured Posts{% endif %}</h2>
+            <form class="featured-post-filter" method="get">
+                <label for="featured-tag-filter">Filter by topic</label>
+                <select id="featured-tag-filter" name="tag" onchange="this.form.submit()">
+                    <option value="" {% if not active_tag %}selected{% endif %}>All topics</option>
+                    {% for tag in tags %}
+                        <option value="{{ tag.id }}" {% if active_tag and active_tag.id == tag.id %}selected{% endif %}>{{ tag.caption }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        </div>
+        <ul class="post-grid">
+            {% for b in l_blogs %}
+                {% include "blogs/includes/posts.html" %}
+            {% endfor %}
+        </ul>
+    </section>
+</main>
+{% endblock %}

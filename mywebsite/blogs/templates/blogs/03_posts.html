@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title_line %}
+    {{ post.title }}
+{% endblock %}
+
+{% block body_content %}
+<main class="post-detail-page">
+    <nav class="post-breadcrumbs" aria-label="Breadcrumb">
+        <ol>
+            <li><a href="{% url 'home' %}">Home</a></li>
+            <li><a href="{% url 'blogpage' %}">All Blog Posts</a></li>
+            <li aria-current="page">{{ post.title }}</li>
+        </ol>
+    </nav>
+
+    <article class="post-detail">
+        <header class="post-detail-header">
+            <h1>{{ post.title }}</h1>
+            {% if post.preview %}
+                <p class="post-detail-preview">{{ post.preview }}</p>
+            {% endif %}
+
+            {% if tag %}
+                <div class="post-detail-tags" aria-label="Post topics">
+                    {% for tags in tag %}
+                        <a href="{% url 'blogpage' %}?tag={{ tags.id }}">#{{ tags.caption|slugify }}</a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="post-meta">
+                {% if post.author %}
+                    <address>By <a href="{% url 'author_profile' author_id=post.author.id %}">{{ post.author }}</a></address>
+                {% else %}
+                    <span>Author unavailable</span>
+                {% endif %}
+                <time datetime="{{ post.date|date:'c' }}">Published {{ post.date|date:'d M Y' }} at {{ post.date|date:'H:i' }}</time>
+            </div>
+        </header>
+
+        <figure class="post-hero-image">
+            {% if post.has_hero_image %}
+                <img class="post-image" src="{{ post.hero_image_url }}" alt="{{ post.title }}" />
+            {% else %}
+                {% include "blogs/includes/image_placeholder.html" %}
+            {% endif %}
+        </figure>
+
+        <div class="post-content">
+            {{ post.content|linebreaks }}
+        </div>
+    </article>
+
+    <section class="comments-list" aria-labelledby="comments-heading">
+        <h2 id="comments-heading">Comments <span class="comments-count">({{ comments|length }})</span></h2>
+        {% if comments %}
+            <ul>
+                {% for comment in comments %}
+                    <li class="comment-card">
+                        <p class="comment-text">{{ comment.comment_text }}</p>
+                        <p class="comment-meta">
+                            Commented by {{ comment.user_name }} ·
+                            <time datetime="{{ comment.comment_date|date:'c' }}">{{ comment.comment_date|date:'d M Y, H:i' }}</time>
+                        </p>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="comments-empty">No comments yet. Be the first to comment.</p>
+        {% endif %}
+    </section>
+
+    <section class="comment-form-section" aria-labelledby="comment-form-heading">
+        <h2 id="comment-form-heading">Leave a comment</h2>
+        <form class="comment-form" action="{% url 'allposts' post.slug %}" method="post">
+            {% csrf_token %}
+            {{ comment_form.non_field_errors }}
+            {% for field in comment_form %}
+                <div class="form-field">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% for error in field.errors %}
+                        <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+            <button type="submit">Post comment</button>
+        </form>
+    </section>
+</main>
+{% endblock %}

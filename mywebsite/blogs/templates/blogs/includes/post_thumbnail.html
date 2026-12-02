@@ -1,0 +1,11 @@
+<a class="{{ thumbnail_link_class|default:'post-image-link' }}" href="{% url 'allposts' post.slug %}" aria-label="Open {{ post.title }}">
+    <div class="{{ thumbnail_frame_class|default:'post-image-frame' }}">
+        {% if image_variant == "icon" and post.has_icon_image %}
+            <img class="post-image" src="{{ post.icon_image_url }}" alt="" />
+        {% elif image_variant != "icon" and post.has_card_image %}
+            <img class="post-image" src="{{ post.card_image_url }}" alt="" />
+        {% else %}
+            {% include "blogs/includes/image_placeholder.html" %}
+        {% endif %}
+    </div>
+</a>

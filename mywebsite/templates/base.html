@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
     <head>
@@ -8,6 +9,9 @@
                 My Blog
             {%endblock%}
         </title>
+        <link rel = "stylesheet" href = "{%static 'style.css'%}?v=cleanup-20261202">
+    {%block css_file%}
+    {%endblock%}
     </head>
     <body>
         {%block body_content%}
